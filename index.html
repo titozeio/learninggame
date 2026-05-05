@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nature Quest - Science RPG</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0f1a2e;
+            --bg-card: #1a2a4a;
+            --bg-quest: #243656;
+            --green: #4ade80;
+            --green-dark: #22c55e;
+            --blue: #38bdf8;
+            --blue-dark: #0ea5e9;
+            --purple: #a78bfa;
+            --yellow: #facc15;
+            --orange: #fb923c;
+            --red: #f87171;
+            --text: #f8fafc;
+            --text-dim: #94a3b8;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 1rem;
+            background: 
+                radial-gradient(ellipse at 10% 90%, rgba(56, 189, 248, 0.15) 0%, transparent 40%),
+                radial-gradient(ellipse at 90% 10%, rgba(167, 139, 250, 0.1) 0%, transparent 40%);
+        }
+
+        .screen {
+            display: none;
+            width: 100%;
+            max-width: 500px;
+            flex-direction: column;
+            align-items: center;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Character Selection */
+        .char-title {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 2rem;
+            color: var(--blue);
+            text-align: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .char-subtitle {
+            color: var(--text-dim);
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .avatar-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .avatar-option {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: var(--bg-card);
+            border: 3px solid var(--bg-quest);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+        }
+
+        .avatar-option:hover {
+            border-color: var(--blue);
+            transform: scale(1.1);
+        }
+
+        .avatar-option.selected {
+            border-color: var(--green);
+            box-shadow: 0 0 20px var(--green);
+            background: rgba(74, 222, 128, 0.2);
+        }
+
+        .name-input {
+            background: var(--bg-card);
+            border: 2px solid var(--bg-quest);
+            border-radius: 0.75rem;
+            padding: 0.75rem 1rem;
+            font-family: 'Nunito', sans-serif;
+            font-size: 1.1rem;
+            color: var(--text);
+            width: 100%;
+            max-width: 250px;
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .name-input:focus {
+            outline: none;
+            border-color: var(--blue);
+        }
+
+        .start-btn {
+            background: linear-gradient(135deg, var(--green-dark), var(--blue-dark));
+            border: none;
+            border-radius: 2rem;
+            padding: 1rem 2.5rem;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.3rem;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(56, 189, 248, 0.4);
+            transition: all 0.2s ease;
+        }
+
+        .start-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 25px rgba(56, 189, 248, 0.5);
+        }
+
+        .start-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* HUD */
+        .hud {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg-card);
+            border-radius: 1rem;
+            padding: 0.75rem 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .hud-char {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .hud-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--bg-quest);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+        }
+
+        .hud-name {
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+
+        .hud-stats {
+            display: flex;
+            gap: 1rem;
+            font-size: 0.85rem;
+        }
+
+        .hud-level {
+            color: var(--blue);
+            font-weight: 700;
+        }
+
+        .hud-xp {
+            color: var(--yellow);
+        }
+
+        /* Question */
+        .quest-header {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .quest-num {
+            background: var(--purple);
+            color: white;
+            padding: 0.3rem 0.75rem;
+            border-radius: 1rem;
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+
+        .quest-timer {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-dim);
+            font-size: 0.9rem;
+        }
+
+        .timer-bar {
+            width: 100px;
+            height: 6px;
+            background: var(--bg-card);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .timer-fill {
+            height: 100%;
+            background: var(--green);
+            transition: width 0.1s linear;
+        }
+
+        .timer-fill.warning {
+            background: var(--orange);
+        }
+
+        .timer-fill.danger {
+            background: var(--red);
+            animation: pulse 0.5s ease infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .quest-image {
+            width: 100%;
+            height: 180px;
+            object-fit: contain;
+            background: var(--bg-card);
+            border-radius: 1rem;
+            margin-bottom: 1rem;
+            border: 3px solid var(--purple);
+        }
+
+        .quest-text {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.25rem;
+            text-align: center;
+            margin-bottom: 1.5rem;
+            line-height: 1.4;
+        }
+
+        .quest-answers {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .answer-btn {
+            background: var(--bg-card);
+            border: 2px solid var(--bg-quest);
+            border-radius: 0.75rem;
+            padding: 1rem;
+            font-family: 'Nunito', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text);
+            cursor: pointer;
+            transition: all 0.15s ease;
+            text-align: left;
+        }
+
+        .answer-btn:hover:not(.disabled) {
+            border-color: var(--blue);
+            background: var(--bg-quest);
+            transform: translateX(5px);
+        }
+
+        .answer-btn.correct {
+            border-color: var(--green);
+            background: rgba(74, 222, 128, 0.2);
+        }
+
+        .answer-btn.wrong {
+            border-color: var(--red);
+            background: rgba(248, 113, 113, 0.2);
+        }
+
+        .answer-btn.disabled {
+            pointer-events: none;
+            opacity: 0.6;
+        }
+
+        /* Results */
+        .result-title {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .result-title.victory {
+            color: var(--green);
+        }
+
+        .result-title.good {
+            color: var(--blue);
+        }
+
+        .result-title.ok {
+            color: var(--yellow);
+        }
+
+        .result-title.try {
+            color: var(--orange);
+        }
+
+        .result-xp {
+            font-size: 3rem;
+            font-weight: 900;
+            color: var(--yellow);
+            text-shadow: 0 0 20px rgba(250, 204, 21, 0.5);
+        }
+
+        .result-xp-label {
+            color: var(--text-dim);
+            margin-bottom: 1.5rem;
+        }
+
+        .result-level {
+            font-size: 1.5rem;
+            color: var(--blue);
+            margin-bottom: 2rem;
+        }
+
+        .result-level-up {
+            background: linear-gradient(135deg, var(--purple), var(--blue-dark));
+            padding: 0.75rem 1.5rem;
+            border-radius: 1rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            animation: levelUp 0.5s ease infinite alternate;
+        }
+
+        @keyframes levelUp {
+            from { transform: scale(1); }
+            to { transform: scale(1.05); }
+        }
+
+        .result-stats {
+            display: flex;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--blue);
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-dim);
+        }
+
+        /* XP Popup */
+        .xp-popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: 'Fredoka', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--yellow);
+            text-shadow: 0 0 20px var(--yellow);
+            pointer-events: none;
+            opacity: 0;
+            z-index: 100;
+        }
+
+        .xp-popup.show {
+            animation: xpFloat 1s ease forwards;
+        }
+
+        @keyframes xpFloat {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+            20% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+            100% { opacity: 0; transform: translate(-50%, -80%) scale(1); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Character Select -->
+        <div id="char-screen" class="screen active">
+            <h1 class="char-title">Create Your Hero</h1>
+            <p class="char-subtitle">Choose your character and give it a name!</p>
+            
+            <div class="avatar-grid">
+                <div class="avatar-option selected" data-avatar="🧙" data-type="wizard">🧙</div>
+                <div class="avatar-option" data-avatar="⚔️" data-type="warrior">⚔️</div>
+            </div>
+            
+            <input type="text" id="char-name" class="name-input" placeholder="Enter name..." maxlength="12">
+            
+            <button id="start-btn" class="start-btn" onclick="startGame()" disabled>START QUEST</button>
+        </div>
+
+        <!-- Quest Screen -->
+        <div id="quest-screen" class="screen">
+            <div class="hud">
+                <div class="hud-char">
+                    <div id="hud-avatar" class="hud-avatar"></div>
+                    <div id="hud-name" class="hud-name"></div>
+                </div>
+                <div class="hud-stats">
+                    <span class="hud-level">Lv.<span id="level-display">1</span></span>
+                    <span class="hud-xp"><span id="xp-display">0</span> XP</span>
+                </div>
+            </div>
+            
+            <div class="quest-header">
+                <div class="quest-num">Quest <span id="quest-num">1</span>/5</div>
+                <div class="quest-timer">
+                    <span id="timer-text">30s</span>
+                    <div class="timer-bar">
+                        <div id="timer-fill" class="timer-fill"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <img id="quest-image" class="quest-image" src="" alt="Question">
+            <p id="quest-text" class="quest-text"></p>
+            
+            <div id="quest-answers" class="quest-answers"></div>
+        </div>
+
+        <!-- Results Screen -->
+        <div id="results-screen" class="screen">
+            <h2 id="result-title" class="result-title"></h2>
+            <div id="result-level-up" class="result-level-up" style="display: none">🎉 LEVEL UP! 🎉</div>
+            <div class="result-xp">+<span id="result-xp">0</span></div>
+            <div class="result-xp-label">Experience Points Earned</div>
+            <div id="result-level" class="result-level"></div>
+            <div class="result-stats">
+                <div class="stat">
+                    <div id="correct-count" class="stat-value">0/5</div>
+                    <div class="stat-label">Correct</div>
+                </div>
+                <div class="stat">
+                    <div id="accuracy" class="stat-value">0%</div>
+                    <div class="stat-label">Accuracy</div>
+                </div>
+            </div>
+            <button class="start-btn" onclick="resetGame()">PLAY AGAIN</button>
+        </div>
+    </div>
+
+    <div id="xp-popup" class="xp-popup"></div>
+
+    <script>
+        const questions = [
+            {
+                image: 'html/imgs/p1.png',
+                question: 'How many kingdoms of nature are there?',
+                answers: [
+                    { text: 'A) Three', correct: false },
+                    { text: 'B) Four', correct: false },
+                    { text: 'C) Five', correct: true },
+                    { text: 'D) Six', correct: false }
+                ]
+            },
+            {
+                image: 'html/imgs/p2.png',
+                question: 'Which of these is a fungus?',
+                answers: [
+                    { text: 'A) Bacteria', correct: false },
+                    { text: 'B) Amoeba', correct: false },
+                    { text: 'C) Mushroom', correct: true },
+                    { text: 'D) Fish', correct: false }
+                ]
+            },
+            {
+                image: 'html/imgs/p3.png',
+                question: 'What do some bacteria do?',
+                answers: [
+                    { text: 'A) Make sunlight', correct: false },
+                    { text: 'B) Break down living things', correct: true },
+                    { text: 'C) Fly in the air', correct: false },
+                    { text: 'D) Eat rocks', correct: false }
+                ]
+            },
+            {
+                image: 'html/imgs/p4.png',
+                question: 'What do producers use to grow?',
+                answers: [
+                    { text: 'A) Only water', correct: false },
+                    { text: 'B) Only air', correct: false },
+                    { text: 'C) Sun energy and minerals', correct: true },
+                    { text: 'D) Only soil', correct: false }
+                ]
+            },
+            {
+                image: 'html/imgs/p5.png',
+                question: 'What are algae?',
+                answers: [
+                    { text: 'A) Animals', correct: false },
+                    { text: 'B) Bacteria', correct: false },
+                    { text: 'C) Plant-like protists', correct: true },
+                    { text: 'D) Fungi', correct: false }
+                ]
+            }
+        ];
+
+        const AVATARS = {
+            wizard: { 1: '🧙', 2: '🔮', 3: '🧙‍♂️', 4: '🧙‍♀️', 5: '⚜️', 6: '👸', 7: '🧚', 8: '🌟', 9: '💫', 10: '🏰' },
+            warrior: { 1: '🛡️', 2: '⚔️', 3: '🗡️', 4: '⛓️', 5: '🪖', 6: '💂', 7: '🎖️', 8: '🦅', 9: '🔥', 10: '👑' }
+        };
+        const XP_PER_LEVEL = 100;
+        const XP_BASE = 60;
+        const XP_TIME_MULTIPLIER = 8;
+
+        let player = {
+            name: '',
+            avatar: '',
+            type: 'wizard',
+            level: 1,
+            xp: 0
+        };
+
+        let currentQuest = 0;
+        let questXP = 0;
+        let correctCount = 0;
+        let timeLeft = 30;
+        let timerInterval = null;
+
+        // Character selection
+        document.querySelectorAll('.avatar-option').forEach(opt => {
+            opt.addEventListener('click', () => {
+                document.querySelectorAll('.avatar-option').forEach(o => o.classList.remove('selected'));
+                opt.classList.add('selected');
+                player.avatar = opt.dataset.avatar;
+                player.type = opt.dataset.type;
+                checkStartReady();
+            });
+        });
+
+        document.getElementById('char-name').addEventListener('input', (e) => {
+            player.name = e.target.value.trim();
+            checkStartReady();
+        });
+
+        function checkStartReady() {
+            const btn = document.getElementById('start-btn');
+            btn.disabled = !(player.avatar && player.name);
+        }
+
+        function getCurrentAvatar() {
+            const avatars = AVATARS[player.type];
+            if (player.level >= 3 && avatars[3]) return avatars[3];
+            if (player.level >= 2 && avatars[2]) return avatars[2];
+            return avatars[1];
+        }
+
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function startGame() {
+            currentQuest = 0;
+            questXP = 0;
+            correctCount = 0;
+            
+            document.getElementById('hud-avatar').textContent = getCurrentAvatar();
+            document.getElementById('hud-name').textContent = player.name;
+            updateHUD();
+            
+            showQuest();
+        }
+
+        function updateHUD() {
+            document.getElementById('level-display').textContent = player.level;
+            document.getElementById('xp-display').textContent = player.xp;
+            document.getElementById('hud-avatar').textContent = getCurrentAvatar();
+        }
+
+        function showQuest() {
+            showScreen('quest-screen');
+            updateHUD();
+            
+            const q = questions[currentQuest];
+            document.getElementById('quest-num').textContent = currentQuest + 1;
+            document.getElementById('quest-image').src = q.image;
+            document.getElementById('quest-text').textContent = q.question;
+            
+            const answersDiv = document.getElementById('quest-answers');
+            answersDiv.innerHTML = '';
+            
+            q.answers.forEach(ans => {
+                const btn = document.createElement('button');
+                btn.className = 'answer-btn';
+                btn.textContent = ans.text;
+                btn.addEventListener('click', () => selectAnswer(btn, ans.correct));
+                answersDiv.appendChild(btn);
+            });
+            
+            startTimer();
+        }
+
+        function startTimer() {
+            timeLeft = 30;
+            const fill = document.getElementById('timer-fill');
+            const text = document.getElementById('timer-text');
+            
+            fill.style.width = '100%';
+            fill.className = 'timer-fill';
+            
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                const percent = (timeLeft / 30) * 100;
+                fill.style.width = percent + '%';
+                text.textContent = timeLeft + 's';
+                
+                if (timeLeft <= 10) fill.classList.add('warning');
+                if (timeLeft <= 5) fill.classList.add('danger');
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    handleTimeUp();
+                }
+            }, 1000);
+        }
+
+        function selectAnswer(btn, correct) {
+            clearInterval(timerInterval);
+            document.querySelectorAll('.answer-btn').forEach(b => b.classList.add('disabled'));
+            
+            if (correct) {
+                btn.classList.add('correct');
+                const timeBonus = timeLeft * 5;
+                const xpEarned = 50 + timeBonus;
+                questXP += xpEarned;
+                correctCount++;
+                showXP('+' + xpEarned + ' XP!');
+            } else {
+                btn.classList.add('wrong');
+                // Show correct answer
+                const q = questions[currentQuest];
+                document.querySelectorAll('.answer-btn').forEach(b => {
+                    const ans = q.answers.find(a => a.text === b.textContent);
+                    if (ans && ans.correct) b.classList.add('correct');
+                });
+            }
+            
+            setTimeout(() => nextQuest(), 1500);
+        }
+
+        function handleTimeUp() {
+            document.querySelectorAll('.answer-btn').forEach(b => b.classList.add('disabled'));
+            const q = questions[currentQuest];
+            document.querySelectorAll('.answer-btn').forEach(b => {
+                const ans = q.answers.find(a => a.text === b.textContent);
+                if (ans && ans.correct) b.classList.add('correct');
+            });
+            setTimeout(() => nextQuest(), 1500);
+        }
+
+        function showXP(text) {
+            const popup = document.getElementById('xp-popup');
+            popup.textContent = text;
+            popup.classList.remove('show');
+            void popup.offsetWidth;
+            popup.classList.add('show');
+        }
+
+        function nextQuest() {
+            currentQuest++;
+            if (currentQuest < questions.length) {
+                showQuest();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            showScreen('results-screen');
+            
+            const oldLevel = player.level;
+            player.xp += questXP;
+            player.level = Math.floor(player.xp / XP_PER_LEVEL) + 1;
+            const newLevel = player.level;
+            
+            const title = document.getElementById('result-title');
+            const accuracy = Math.round((correctCount / questions.length) * 100);
+            
+            if (accuracy === 100) {
+                title.textContent = '🏆 PERFECT!';
+                title.className = 'result-title victory';
+            } else if (accuracy >= 80) {
+                title.textContent = '🌟 GREAT!';
+                title.className = 'result-title good';
+            } else if (accuracy >= 60) {
+                title.textContent = '💪 GOOD!';
+                title.className = 'result-title ok';
+            } else {
+                title.textContent = '🔥 TRY AGAIN!';
+                title.className = 'result-title try';
+            }
+            
+            document.getElementById('result-xp').textContent = questXP;
+            document.getElementById('correct-count').textContent = correctCount + '/' + questions.length;
+            document.getElementById('accuracy').textContent = accuracy + '%';
+            
+            const levelUpDiv = document.getElementById('result-level-up');
+            if (newLevel > oldLevel) {
+                levelUpDiv.style.display = 'block';
+                levelUpDiv.textContent = '🎉 LEVEL UP! Now Level ' + newLevel + ' 🎉';
+                document.getElementById('result-level').textContent = 'Level ' + oldLevel + ' → Level ' + newLevel;
+            } else {
+                levelUpDiv.style.display = 'none';
+                document.getElementById('result-level').textContent = 'Current Level: ' + player.level;
+            }
+        }
+
+        function resetGame() {
+            showScreen('char-screen');
+            player.level = 1;
+            player.xp = 0;
+            player.name = '';
+            player.avatar = '🧙';
+            player.type = 'wizard';
+            document.getElementById('char-name').value = '';
+            document.querySelectorAll('.avatar-option').forEach(o => o.classList.remove('selected'));
+            document.querySelector('.avatar-option[data-type="wizard"]').classList.add('selected');
+            document.getElementById('start-btn').disabled = true;
+        }
+    </script>
+</body>
+</html>
