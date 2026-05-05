@@ -84,14 +84,16 @@
 
         .avatar-grid {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(2, minmax(90px, 1fr));
+            justify-items: center;
             gap: 1rem;
-            margin-bottom: 2rem;
+            margin: 0 auto 2rem;
+            width: min(100%, 280px);
         }
 
         .avatar-option {
-            width: 90px;
-            height: 90px;
+            width: 100px;
+            height: 100px;
             border-radius: 50%;
             background: var(--bg-card);
             border: 3px solid var(--bg-quest);
@@ -100,7 +102,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 2.5rem;
+            font-size: 2.75rem;
         }
 
         .avatar-option:hover {
@@ -164,46 +166,51 @@
             justify-content: space-between;
             align-items: center;
             background: var(--bg-card);
-            border-radius: 1rem;
-            padding: 0.75rem 1rem;
+            border-radius: 1.25rem;
+            padding: 1.2rem 1.25rem;
             margin-bottom: 1rem;
+            min-height: 130px;
         }
 
         .hud-char {
             display: flex;
             align-items: center;
-            gap: 0.5rem;
+            gap: 0.75rem;
         }
 
         .hud-avatar {
-            width: 40px;
-            height: 40px;
+            width: 60px;
+            height: 60px;
             border-radius: 50%;
             background: var(--bg-quest);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.3rem;
+            font-size: 2rem;
         }
 
         .hud-name {
-            font-weight: 700;
-            font-size: 0.9rem;
+            font-weight: 800;
+            font-size: 1.3rem;
+            letter-spacing: 0.02em;
         }
 
         .hud-stats {
             display: flex;
-            gap: 1rem;
-            font-size: 0.85rem;
+            gap: 1.25rem;
+            font-size: 1rem;
         }
 
         .hud-level {
             color: var(--blue);
-            font-weight: 700;
+            font-weight: 800;
+            font-size: 1.3rem;
         }
 
         .hud-xp {
             color: var(--yellow);
+            font-weight: 700;
+            font-size: 1.05rem;
         }
 
         /* Question */
@@ -375,6 +382,37 @@
             to { transform: scale(1.05); }
         }
 
+        .record-banner {
+            width: 100%;
+            max-width: 420px;
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            border-radius: 1rem;
+            padding: 0.85rem 1rem;
+            margin: 0 auto 1rem;
+            text-align: center;
+            font-size: 1rem;
+            color: var(--blue);
+            font-weight: 700;
+            min-height: 2.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .record-banner.new {
+            animation: recordGlow 1s ease forwards;
+            background: linear-gradient(135deg, rgba(74, 222, 128, 0.18), rgba(56, 189, 248, 0.14));
+            border-color: rgba(74, 222, 128, 0.7);
+            color: var(--green);
+        }
+
+        @keyframes recordGlow {
+            0% { transform: scale(0.98); opacity: 0.7; }
+            50% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
         .result-stats {
             display: flex;
             gap: 2rem;
@@ -472,6 +510,7 @@
         <!-- Results Screen -->
         <div id="results-screen" class="screen">
             <h2 id="result-title" class="result-title"></h2>
+            <div id="record-banner" class="record-banner"></div>
             <div id="result-level-up" class="result-level-up" style="display: none">🎉 LEVEL UP! 🎉</div>
             <div class="result-xp">+<span id="result-xp">0</span></div>
             <div class="result-xp-label">Experience Points Earned</div>
@@ -550,8 +589,8 @@
             wizard: { 1: '🧙', 2: '🔮', 3: '🧙‍♂️', 4: '🧙‍♀️', 5: '⚜️', 6: '👸', 7: '🧚', 8: '🌟', 9: '💫', 10: '🏰' },
             warrior: { 1: '🛡️', 2: '⚔️', 3: '🗡️', 4: '⛓️', 5: '🪖', 6: '💂', 7: '🎖️', 8: '🦅', 9: '🔥', 10: '👑' }
         };
+        const RECORD_KEY = 'nature-quest-record';
         const XP_PER_LEVEL = 100;
-        const XP_BASE = 60;
         const XP_TIME_MULTIPLIER = 8;
 
         let player = {
@@ -562,6 +601,7 @@
             xp: 0
         };
 
+        let shuffledQuestions = [];
         let currentQuest = 0;
         let questXP = 0;
         let correctCount = 0;
@@ -584,9 +624,16 @@
             checkStartReady();
         });
 
+        const initialAvatar = document.querySelector('.avatar-option.selected');
+        if (initialAvatar) {
+            player.avatar = initialAvatar.dataset.avatar;
+            player.type = initialAvatar.dataset.type;
+        }
+        checkStartReady();
+
         function checkStartReady() {
             const btn = document.getElementById('start-btn');
-            btn.disabled = !(player.avatar && player.name);
+            btn.disabled = !(player.avatar && player.name.length >= 2);
         }
 
         function getCurrentAvatar() {
@@ -601,14 +648,27 @@
             document.getElementById(id).classList.add('active');
         }
 
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
         function startGame() {
             currentQuest = 0;
             questXP = 0;
             correctCount = 0;
-            
+            player.level = 1;
+            player.xp = 0;
+            shuffledQuestions = shuffleArray(questions).map(q => ({ ...q, answers: shuffleArray(q.answers) }));
+
             document.getElementById('hud-avatar').textContent = getCurrentAvatar();
             document.getElementById('hud-name').textContent = player.name;
             updateHUD();
+            document.getElementById('record-banner').classList.remove('new');
             
             showQuest();
         }
@@ -623,7 +683,7 @@
             showScreen('quest-screen');
             updateHUD();
             
-            const q = questions[currentQuest];
+            const q = shuffledQuestions[currentQuest];
             document.getElementById('quest-num').textContent = currentQuest + 1;
             document.getElementById('quest-image').src = q.image;
             document.getElementById('quest-text').textContent = q.question;
@@ -670,18 +730,18 @@
         function selectAnswer(btn, correct) {
             clearInterval(timerInterval);
             document.querySelectorAll('.answer-btn').forEach(b => b.classList.add('disabled'));
+            const q = shuffledQuestions[currentQuest];
             
             if (correct) {
                 btn.classList.add('correct');
-                const timeBonus = timeLeft * 5;
+                const timeBonus = timeLeft * XP_TIME_MULTIPLIER;
                 const xpEarned = 50 + timeBonus;
                 questXP += xpEarned;
                 correctCount++;
-                showXP('+' + xpEarned + ' XP!');
+                addXp(xpEarned);
             } else {
                 btn.classList.add('wrong');
-                // Show correct answer
-                const q = questions[currentQuest];
+                showXP('0 XP');
                 document.querySelectorAll('.answer-btn').forEach(b => {
                     const ans = q.answers.find(a => a.text === b.textContent);
                     if (ans && ans.correct) b.classList.add('correct');
@@ -693,12 +753,27 @@
 
         function handleTimeUp() {
             document.querySelectorAll('.answer-btn').forEach(b => b.classList.add('disabled'));
-            const q = questions[currentQuest];
+            const q = shuffledQuestions[currentQuest];
             document.querySelectorAll('.answer-btn').forEach(b => {
                 const ans = q.answers.find(a => a.text === b.textContent);
                 if (ans && ans.correct) b.classList.add('correct');
             });
+            showXP('0 XP');
             setTimeout(() => nextQuest(), 1500);
+        }
+
+        function addXp(amount) {
+            const previousLevel = player.level;
+            player.xp += amount;
+            player.level = Math.floor(player.xp / XP_PER_LEVEL) + 1;
+            updateHUD();
+            if (amount > 0) {
+                if (player.level > previousLevel) {
+                    showXP('+' + amount + ' XP! LEVEL UP!');
+                } else {
+                    showXP('+' + amount + ' XP!');
+                }
+            }
         }
 
         function showXP(text) {
@@ -711,7 +786,7 @@
 
         function nextQuest() {
             currentQuest++;
-            if (currentQuest < questions.length) {
+            if (currentQuest < shuffledQuestions.length) {
                 showQuest();
             } else {
                 showResults();
@@ -721,13 +796,11 @@
         function showResults() {
             showScreen('results-screen');
             
-            const oldLevel = player.level;
-            player.xp += questXP;
-            player.level = Math.floor(player.xp / XP_PER_LEVEL) + 1;
-            const newLevel = player.level;
-            
             const title = document.getElementById('result-title');
-            const accuracy = Math.round((correctCount / questions.length) * 100);
+            const recordBanner = document.getElementById('record-banner');
+            const accuracy = Math.round((correctCount / shuffledQuestions.length) * 100);
+            const previousRecord = Number(localStorage.getItem(RECORD_KEY) || 0);
+            const isNewRecord = questXP > previousRecord;
             
             if (accuracy === 100) {
                 title.textContent = '🏆 PERFECT!';
@@ -743,15 +816,24 @@
                 title.className = 'result-title try';
             }
             
+            if (isNewRecord) {
+                localStorage.setItem(RECORD_KEY, questXP);
+                recordBanner.textContent = '🎉 NEW RECORD! CONGRATULATIONS! - ' + questXP + ' XP';
+                recordBanner.classList.add('new');
+            } else {
+                recordBanner.textContent = 'Best Score: ' + previousRecord + ' XP';
+                recordBanner.classList.remove('new');
+            }
+            
             document.getElementById('result-xp').textContent = questXP;
-            document.getElementById('correct-count').textContent = correctCount + '/' + questions.length;
+            document.getElementById('correct-count').textContent = correctCount + '/' + shuffledQuestions.length;
             document.getElementById('accuracy').textContent = accuracy + '%';
             
             const levelUpDiv = document.getElementById('result-level-up');
-            if (newLevel > oldLevel) {
+            if (player.level > 1) {
                 levelUpDiv.style.display = 'block';
-                levelUpDiv.textContent = '🎉 LEVEL UP! Now Level ' + newLevel + ' 🎉';
-                document.getElementById('result-level').textContent = 'Level ' + oldLevel + ' → Level ' + newLevel;
+                levelUpDiv.textContent = '🎉 LEVEL UP! Now Level ' + player.level + ' 🎉';
+                document.getElementById('result-level').textContent = 'Level 1 → Level ' + player.level;
             } else {
                 levelUpDiv.style.display = 'none';
                 document.getElementById('result-level').textContent = 'Current Level: ' + player.level;
